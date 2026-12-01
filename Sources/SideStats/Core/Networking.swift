@@ -177,6 +177,8 @@ enum Storage {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("SideStats", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        // Cached reports are readable by the current macOS user only.
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: u.path)
         return u
     }()
 
@@ -186,7 +188,9 @@ enum Storage {
     }
 
     static func save<T: Encodable>(_ value: T, _ name: String) {
-        try? JSONEncoder().encode(value).write(to: dir.appendingPathComponent(name), options: .atomic)
+        let url = dir.appendingPathComponent(name)
+        try? JSONEncoder().encode(value).write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
     static func remove(_ name: String) {
